@@ -30,8 +30,10 @@ MagicBox AC750 双频路由 QCA9531+9887
 
 ## 本次修掉的坑
 
-1. `runs-on: ubuntu-18.04` 已被 GitHub 下线 → 改 `ubuntu-22.04`，并显式安装依赖
-   （原来依赖 `git.io/depends-ubuntu-1804`，该短链已停止服务）。
+1. `runs-on: ubuntu-18.04` 已被 GitHub 下线 → 改用 `ubuntu-22.04` 跑作业，但编译实际发生在
+   **`ubuntu:20.04` 容器**里：2021 年的 lede 与 glibc 2.34 不兼容，host 工具 m4 1.4.18 的
+   `c-stack.c` 里 `SIGSTKSZ < 16384` 在 22.04 上直接编译失败，放回 glibc 2.31 就没事。
+   依赖也不再依赖 `git.io/depends-ubuntu-1804`（该短链已停止服务），改成显式 apt 安装。
 2. `actions/upload-artifact@v2` 已停止服务 → v4；顺手修掉 `path: cd openwrt/bin` 这条写错的路径。
 3. `::set-output` 全部弃用 → 改用 `$GITHUB_OUTPUT` / `$GITHUB_ENV`；`steps.compile.outputs.status`
    原来从未被赋值，导致上传步骤的判断永远不成立。
