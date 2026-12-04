@@ -50,6 +50,12 @@ jobs:
       options: --user root
     if: github.event.repository.owner.id == github.event.sender.id || github.event_name == 'schedule'
 
+    # 容器里的默认 shell 是 dash，遇到 <(...)、$(( )) 这类写法直接语法错，
+    # 所以所有 run 步骤统一换成 bash。
+    defaults:
+      run:
+        shell: bash
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
