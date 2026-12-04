@@ -12,12 +12,20 @@ log() { echo "[diy] $*"; }
 # 钉住的 7883a5d2 里 feeds.conf.default 的 helloworld 是注释掉的，
 # 所以这里直接克隆到 package/lean（不要再去 feeds.conf.default 里重复开一条，
 # 否则同名包会出现两份）。
-if [ -d package/lean/helloworld ]; then
-    log "helloworld 已存在，跳过克隆"
+if [ -d package/lean/helloworld/.git ]; then
+    log "helloworld 已存在，跳过"
 else
-    log "克隆 helloworld（提供 luci-app-ssr-plus）"
-    git clone --depth=1 https://github.com/fw876/helloworld package/lean/helloworld || \
-        log "警告：helloworld 克隆失败，ssr-plus 会被 defconfig 丢掉"
+    log "克隆 helloworld（提供 luci-app-ssr-plus，钉在 2021-06 提交）"
+    rm -rf package/lean/helloworld
+    mkdir -p package/lean/helloworld
+    git -C package/lean/helloworld init -q
+    git -C package/lean/helloworld remote add origin https://github.com/fw876/helloworld
+    if git -C package/lean/helloworld fetch -q --depth 1 origin "${HELLOWORLD_COMMIT:-9ddd3d09dd042abb032e5b864689390a67f8a99b}"; then
+        git -C package/lean/helloworld checkout -q FETCH_HEAD
+        log "helloworld -> $(git -C package/lean/helloworld rev-parse --short HEAD)"
+    else
+        log "警告：helloworld 拉取失败，ssr-plus 会被 defconfig 丢掉"
+    fi
 fi
 
 # ---------------------------------------------------------------- argon 主题

@@ -33,10 +33,18 @@ env:
   REPO_URL: https://github.com/coolsnowwolf/lede
   REPO_BRANCH: master
   REPO_COMMIT: 7883a5d2e672c63c9e992a09e523892f0ed748cf
+  # feeds 必须钉在与源码同代的提交：默认拿 master 会把 2026 年的 luci/packages
+  # 塞进 2021 年的核心，满屏 "dependency on firewall4/ucode does not exist"，最后编译必挂。
+  FEED_PACKAGES: 428cbdc6cb790fc50d494a8397c38df692b39c48
+  FEED_LUCI: 07d6ac5995a27fea06dd468f5a8b25b19ccfc8cc
+  FEED_ROUTING: 4bf9a5d5dca7457a7638613d4e3671b751785a25
+  FEED_TELEPHONY: 20abe8c354c87761fdd73e1c6e0fe8db0953c560
   CONFIG_FILE: router/lean.config
   DIY_SH: scripts/lean.sh
   FLASH_LIMIT_KB: 16384
   TZ: Asia/Shanghai
+  # 容器里是 root，tar 等包的 configure 会拒绝，OpenWrt 官方的绕过开关
+  FORCE_UNSAFE_CONFIGURE: 1
 
 jobs:
   build:
@@ -111,8 +119,20 @@ jobs:
 
       - name: 更新 / 安装 feeds
         run: |
+          set -e
           cd openwrt
           ./scripts/feeds update -a
+          pin() {
+            d="feeds/$1"; s="$2"
+            [ -d "$d/.git" ] || return 0
+            git -C "$d" fetch -q --depth 1 origin "$s" || { echo "警告：feeds/$1 取不到 $s"; return 0; }
+            git -C "$d" reset -q --hard FETCH_HEAD
+            echo "feeds/$1 -> $(git -C "$d" rev-parse --short HEAD)"
+          }
+          pin packages  "$FEED_PACKAGES"
+          pin luci      "$FEED_LUCI"
+          pin routing   "$FEED_ROUTING"
+          pin telephony "$FEED_TELEPHONY"
           ./scripts/feeds install -a
 
       - name: 载入配置与 DIY 脚本
