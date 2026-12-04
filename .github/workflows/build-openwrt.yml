@@ -14,6 +14,9 @@ on:
         description: '源码提交（留空用默认钉住的版本）'
         required: false
         default: ''
+  # 调试用：往 ci 分支推东西就直接跑一遍，不用每次去网页点按钮
+  push:
+    branches: [ci]
   repository_dispatch:
   schedule:
     # 源码是钉死的，没必要每天重编，改成每周日 06:00（北京时间）

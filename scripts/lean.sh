@@ -28,6 +28,22 @@ log "克隆 luci-theme-argon（18.06）"
 git clone --depth=1 -b 18.06 https://github.com/jerrykuku/luci-theme-argon.git \
     package/lean/luci-theme-argon || log "警告：argon 克隆失败，将回退到 feed 里的主题"
 
+# ---------------------------------------------------------------- 主机检查补丁
+# 钉住的那版 include/prereq-build.mk 只认 gcc 4.8~10、Python 3.5~3.9，
+# Ubuntu 22.04 自带的 gcc 11 / Python 3.10 会被判成"没装"而直接失败。
+# 这里只把版本正则放宽，检查本身照跑。
+if [ -f include/prereq-build.mk ]; then
+    python3 - <<'PY'
+p = 'include/prereq-build.mk'
+s = open(p).read()
+before = s
+s = s.replace(r'(4\.[8-9]|[5-9]\.?|10\.?)', r'(4\.[8-9]|[5-9]|1[0-9])')
+s = s.replace(r'Python 3\.[5-9]\.?', r'Python 3\.(1[0-9]|[5-9])')
+open(p, 'w').write(s)
+print('[diy] prereq 版本检查已放宽' if s != before else '[diy] prereq 未匹配到旧正则，跳过')
+PY
+fi
+
 # ---------------------------------------------------------------- 默认网段
 if [ -f package/base-files/files/bin/config_generate ]; then
     sed -i 's/192\.168/10.168/g' package/base-files/files/bin/config_generate
