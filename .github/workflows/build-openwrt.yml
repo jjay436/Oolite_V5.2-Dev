@@ -133,6 +133,11 @@ jobs:
           pin luci      "$FEED_LUCI"
           pin routing   "$FEED_ROUTING"
           pin telephony "$FEED_TELEPHONY"
+          # feeds update -a 刚才按 master 头（2026 年）建过索引，pin 回 2021 年的树以后索引就过期了：
+          # libcap、shadowsocks-libev、luci-app-opkg 这些包 2024 年前后已从 feeds 里移除，
+          # 过期索引里没有它们，安装时只会打一行 "No feed for package 'libcap' found"，
+          # 随后 rootfs 安装阶段就报 "Cannot satisfy dependencies"。按钉住的树重建索引再装。
+          ./scripts/feeds update -i
           ./scripts/feeds install -a
 
       - name: 载入配置与 DIY 脚本
