@@ -43,3 +43,14 @@ MagicBox AC750 双频路由 QCA9531+9887
 7. 定时任务从「每天」改成「每周日」，源码本来就是钉死的，每天重编没有意义。
 8. `scripts/lean.sh`：`mkdir package/community` 会因目录已存在而报错；passwall 在配置里没有任何包启用，
    去掉克隆；helloworld 与 argon 增加重复判断和失败提示。
+9. **feeds 索引过期**（2026-12-05）：`feeds update -a` 先按 master 头（2026 年）建索引，随后 pin 回
+   2021-06 的四个 feed 提交，但索引没有重建。`libcap`、`shadowsocks-libev-*`、`luci-app-opkg` 这些
+   2024 年前后已被上游删除的包不在过期索引里，安装时只打一行 `No feed for package 'libcap' found`，
+   到 rootfs 阶段才炸成 `Cannot satisfy dependencies`（`default-settings` / `luci-app-ssr-plus` /
+   `libwebsockets-full`）。修法：pin 之后跑 `./scripts/feeds update -i` 再 `install -a`。
+   判断依据：日志里装了 `luci-app-package-manager`（2024 年才有的包），说明索引来自 master 头。
+
+## 最近一次构建
+
+`2026.12.05-2328-Lean`（提交 `93ab77d`，源码 `7883a5d`）：sysupgrade 13,041,668 B ≈ 12.4 MB，
+212 个包，`sha256sums.txt` 里 sysupgrade 的哈希是 `9d44d12bf595872b4835260db43a356d3236c6580eedd4fb8f247d06b1cc2bfc`。
