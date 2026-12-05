@@ -111,6 +111,25 @@ print('[diy] %s 已补 ax/he 兜底宏' % p)
 PY
 done
 
+# ---------------------------------------------------------------- coreutils 的 libcap
+# feeds/packages 里 coreutils 无条件带 --enable-libcap，但只有 coreutils-ls/dir/vdir
+# 这几个子包才 DEPENDS +libcap；只选 coreutils 本体时 libcap 根本没编，
+# configure 就死在 "checking for cap_get_file in -lcap... no"。
+# 路由器上不需要 ls 显示文件 capability，直接不带 libcap，省空间也省依赖。
+if [ -f feeds/packages/utils/coreutils/Makefile ]; then
+    python3 - <<'PY'
+p = 'feeds/packages/utils/coreutils/Makefile'
+s = open(p, encoding='utf-8').read()
+lines = s.split('\n')
+kept = [l for l in lines if l.strip() != '--enable-libcap \\']
+if len(kept) != len(lines):
+    open(p, 'w', encoding='utf-8').write('\n'.join(kept))
+    print('[diy] coreutils 已去掉 --enable-libcap')
+else:
+    print('[diy] coreutils 未匹配 --enable-libcap，跳过')
+PY
+fi
+
 # ---------------------------------------------------------------- 默认网段
 if [ -f package/base-files/files/bin/config_generate ]; then
     sed -i 's/192\.168/10.168/g' package/base-files/files/bin/config_generate
