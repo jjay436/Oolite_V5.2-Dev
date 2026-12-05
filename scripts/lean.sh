@@ -73,6 +73,44 @@ print('[diy] qca_ath10k.mk 已摘掉 codeaurora 死链' if s != orig else '[diy]
 PY
 fi
 
+# ---------------------------------------------------------------- luci 头文件兜底
+# 2021-06 的 luci（rpcd-mod-luci）已经在用 802.11ax / HE 的常量，但钉住的
+# lede 里 libiwinfo 还是 2020-06 的版本，头文件里没有这两个枚举，编译直接报
+# 'IWINFO_80211_AX' undeclared。本机是 QCA9887（11ac），补成 0 只是不显示 ax/he 字样，
+# 比把 iwinfo 换成新版本风险小得多。
+for c in package/feeds/luci/rpcd-mod-luci*/src/luci.c package/feeds/luci/*rpcd-mod-luci*/src/luci.c; do
+    [ -f "$c" ] || continue
+    python3 - "$c" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+mark = '/* diy: iwinfo 2020-06 没有 802.11ax/HE 常量，补 0 兜底 */'
+if mark in s:
+    print('[diy] %s 已补过' % p)
+    sys.exit()
+block = mark + '''
+#ifndef IWINFO_80211_AX
+#define IWINFO_80211_AX 0
+#endif
+#ifndef IWINFO_HTMODE_HE20
+#define IWINFO_HTMODE_HE20 0
+#endif
+#ifndef IWINFO_HTMODE_HE40
+#define IWINFO_HTMODE_HE40 0
+#endif
+#ifndef IWINFO_HTMODE_HE80
+#define IWINFO_HTMODE_HE80 0
+#endif
+#ifndef IWINFO_HTMODE_HE160
+#define IWINFO_HTMODE_HE160 0
+#endif
+
+'''
+open(p, 'w', encoding='utf-8').write(block + s)
+print('[diy] %s 已补 ax/he 兜底宏' % p)
+PY
+done
+
 # ---------------------------------------------------------------- 默认网段
 if [ -f package/base-files/files/bin/config_generate ]; then
     sed -i 's/192\.168/10.168/g' package/base-files/files/bin/config_generate
