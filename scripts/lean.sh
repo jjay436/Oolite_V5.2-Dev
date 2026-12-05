@@ -52,6 +52,27 @@ print('[diy] prereq 版本检查已放宽' if s != before else '[diy] prereq 未
 PY
 fi
 
+# ---------------------------------------------------------------- 死链补丁
+# 钉住的那版 linux-firmware 里，QCA99X0 的 board-2.bin 要额外从
+# source.codeaurora.org 下载，而该站在 2021 年就下线了，所有镜像也都没有这个
+# 具体修订（ddcec9ef…），于是整个 linux-firmware 包连 QCA9887 的固件一起编不出来。
+# 本机是 QCA9887（用 tarball 里的 board.bin），根本不需要 QCA99X0 的 board-2.bin，
+# 所以只摘掉这条下载，包定义保留（避免别的包按名字依赖时报缺失）。
+if [ -f package/firmware/linux-firmware/qca_ath10k.mk ]; then
+    python3 - <<'PY'
+import re
+p = 'package/firmware/linux-firmware/qca_ath10k.mk'
+s = open(p, encoding='utf-8').read()
+orig = s
+# 1) 去掉下载定义
+s = re.sub(r'QCA99X0_BOARD_REV:=.*?\$\(eval \$\(call Download,qca99x0-board\)\)\n', '', s, flags=re.S)
+# 2) 去掉 ath10k-board-qca99x0 安装里对它的引用（保留 tarball 自带的 board.bin）
+s = re.sub(r'\t\$\(INSTALL_DATA\) \\\n\t\t\$\(DL_DIR\)/\$\(QCA99X0_BOARD_FILE\) \\\n\t\t\$\(1\)/lib/firmware/ath10k/QCA99X0/hw2\.0/board-2\.bin\n', '', s)
+open(p, 'w', encoding='utf-8').write(s)
+print('[diy] qca_ath10k.mk 已摘掉 codeaurora 死链' if s != orig else '[diy] qca_ath10k.mk 未匹配到死链，跳过')
+PY
+fi
+
 # ---------------------------------------------------------------- 默认网段
 if [ -f package/base-files/files/bin/config_generate ]; then
     sed -i 's/192\.168/10.168/g' package/base-files/files/bin/config_generate
